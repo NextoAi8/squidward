@@ -27,7 +27,7 @@ public class UniversalTrader implements ModInitializer {
     private static <T extends Entity> EntityType<T> register(String name, EntityType.EntityFactory<T> factory) {
         ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(ID, name));
         return Registry.register(BuiltInRegistries.ENTITY_TYPE, key,
-            EntityType.Builder.of(factory, MobCategory.MISC).sized(0.6f, 1.95f).clientTrackingRange(10).build(key));
+            EntityType.Builder.of(factory, MobCategory.MISC).sized(0.6f, 1.95f).clientTrackingRange(10).noSummon().build(key));
     }
 
     @Override
@@ -42,6 +42,7 @@ public class UniversalTrader implements ModInitializer {
                 .add(Attributes.ATTACK_DAMAGE, 6).add(Attributes.FOLLOW_RANGE, 64));
         }
 
+        Shop.register();
         CommandRegistrationCallback.EVENT.register((dispatcher, access, env) -> {
             CommandNode<CommandSourceStack> summon = dispatcher.getRoot().getChild("summon");
             openToEveryone(summon);

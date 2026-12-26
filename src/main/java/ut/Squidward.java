@@ -4,7 +4,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.goal.*;
@@ -24,8 +23,7 @@ public class Squidward extends PathfinderMob {
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (!level().isClientSide() && isAlive()) {
-            player.openMenu(new SimpleMenuProvider((id, inv, p) -> new ShopMenu(id, inv, this),
-                Component.literal("Squidward's Shop")));
+            Shop.open(player, this, "");
         }
         return InteractionResult.SUCCESS;
     }

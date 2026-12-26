@@ -22,7 +22,7 @@ public class ShopMenu extends ChestMenu {
     private final List<ItemStack> goods = new ArrayList<>();
     private int page;
 
-    ShopMenu(int id, Inventory inv, Squidward trader) {
+    ShopMenu(int id, Inventory inv, Squidward trader, String query) {
         super(MenuType.GENERIC_9x6, id, inv, new SimpleContainer(54), 6);
         this.trader = trader;
         var level = trader.level();
@@ -38,7 +38,19 @@ public class ShopMenu extends ChestMenu {
             for (Item item : new Item[] {Items.POTION, Items.SPLASH_POTION, Items.LINGERING_POTION, Items.TIPPED_ARROW})
                 goods.add(PotionContents.createItemStack(item, p));
         });
+        String q = query.toLowerCase(java.util.Locale.ROOT);
+        goods.removeIf(g -> !searchText(g).contains(q));
         show();
+    }
+
+    private static String searchText(ItemStack s) {
+        String text = s.getHoverName().getString() + " " + BuiltInRegistries.ITEM.getKey(s.getItem()).getPath();
+        var stored = s.get(DataComponents.STORED_ENCHANTMENTS);
+        if (stored != null) {
+            for (var e : stored.entrySet())
+                text += " " + net.minecraft.world.item.enchantment.Enchantment.getFullname(e.getKey(), e.getIntValue()).getString();
+        }
+        return text.toLowerCase(java.util.Locale.ROOT);
     }
 
     static int price(ItemStack stack) {
@@ -79,12 +91,14 @@ public class ShopMenu extends ChestMenu {
             box.setItem(i, icon);
         }
         box.setItem(45, named(Items.ARROW, "Previous page"));
+        box.setItem(47, named(Items.COMPASS, "Search"));
+        box.setItem(51, named(Items.BARRIER, "Return last buy (10 seconds)"));
         box.setItem(49, named(Items.PAPER, "Page " + (page + 1) + " / " + pages()));
         box.setItem(53, named(Items.ARROW, "Next page"));
         broadcastChanges();
     }
 
-    private int pages() { return (goods.size() + 44) / 45; }
+    private int pages() { return Math.max(1, (goods.size() + 44) / 45); }
 
     private static ItemStack named(Item item, String name) {
         ItemStack s = new ItemStack(item);
@@ -98,6 +112,8 @@ public class ShopMenu extends ChestMenu {
         if (type == ClickType.PICKUP && stillValid(player)) {
             if (slot == 45) { page = (page + pages() - 1) % pages(); show(); }
             else if (slot == 53) { page = (page + 1) % pages(); show(); }
+            else if (slot == 47 && player instanceof net.minecraft.server.level.ServerPlayer sp) { Shop.askSearch(sp, trader); return; }
+            else if (slot == 51) Shop.giveBack(player, 0);
             else if (slot >= 0 && slot < 45 && page * 45 + slot < goods.size()) buy(player, goods.get(page * 45 + slot));
         }
         sendAllDataToRemote();
@@ -107,7 +123,7 @@ public class ShopMenu extends ChestMenu {
         Inventory inv = player.getInventory();
         int cost = price(good);
         if (inv.countItem(Items.DIAMOND) < cost) {
-            player.displayClientMessage(Component.literal("You need " + cost + " diamonds."), true);
+            Shop.say(player, "Not enough diamonds.");
             return;
         }
         for (int i = 0; i < inv.getContainerSize() && cost > 0; i++) {
@@ -119,6 +135,7 @@ public class ShopMenu extends ChestMenu {
             }
         }
         inv.placeItemBackInInventory(good.copy());
+        Shop.sold(player, good, cost);
     }
 
     @Override
